@@ -138,6 +138,9 @@ export default {
     }
 
     const receiver = await getUser(targetJid);
+    if (giver._id && receiver._id && String(giver._id) === String(receiver._id)) {
+      return reply("You cannot transfer rewards between two linked profiles of the same account.");
+    }
 
     // ── Transfer ───────────────────────────────────────────────────────────
     giver.money    -= amount;
@@ -145,6 +148,8 @@ export default {
 
     await saveUser(sender, giver);
     await saveUser(targetJid, receiver);
+    const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+    await monitorAction({ kind: "transfer", actorId: sender, peerId: targetJid, amount, asset: "coins", eventKey: msg.key.id });
     await addHistory(sender,    "donate_out", -amount, `Donated $${amount.toLocaleString()} to ${receiver.name}`);
     await addHistory(targetJid, "donate_in",   amount, `Received $${amount.toLocaleString()} from ${giver.name}`);
 

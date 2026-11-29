@@ -122,6 +122,10 @@ Type *.trade accept* or *.trade deny*.`
 
       const accepterUser  = await findOrCreateUser(sender);
       const proposerUser  = await findOrCreateUser(trade.from);
+      if (accepterUser._id && proposerUser._id && String(accepterUser._id) === String(proposerUser._id)) {
+        delete pendingTrades[sender];
+        return reply("Linked profiles cannot trade with each other.");
+      }
 
       accepterUser.cards = Array.isArray(accepterUser.cards) ? accepterUser.cards : [];
       proposerUser.cards = Array.isArray(proposerUser.cards) ? proposerUser.cards : [];
@@ -162,6 +166,11 @@ Type *.trade accept* or *.trade deny*.`
 
       await accepterUser.save();
       await proposerUser.save();
+      const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+      await monitorAction({ kind: "trade", actorId: sender, peerId: trade.from, eventKey: msg.key.id,
+        asset: "card-trade", tierGiven: accepterCard.tierNum, tierReceived: proposerCard.tierNum });
+      await monitorAction({ kind: "trade", actorId: trade.from, peerId: sender, eventKey: msg.key.id,
+        asset: "card-trade", tierGiven: proposerCard.tierNum, tierReceived: accepterCard.tierNum });
 
       delete pendingTrades[sender];
 

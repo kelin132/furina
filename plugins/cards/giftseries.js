@@ -61,6 +61,9 @@ export default {
       }
 
       const recipient = await findOrCreateUser(target);
+      if (senderUser._id && recipient._id && String(senderUser._id) === String(recipient._id)) {
+        return reply("These are linked profiles of the same account, not two different players.");
+      }
       recipient.cards = Array.isArray(recipient.cards) ? recipient.cards : [];
       const gifted = selection.eligible;
       const senderOriginalCards = [...senderUser.cards];
@@ -108,6 +111,9 @@ export default {
       }
 
       const preview = gifted.slice(0, 10).map((card) => `• ${formatCardLabel(card)}`).join("\n");
+      const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+      await monitorAction({ kind: "transfer", actorId: sender, peerId: target, amount: gifted.length,
+        asset: "card-series", eventKey: msg.key.id });
       const extraCount = gifted.length - Math.min(gifted.length, 10);
       const blockedText = selection.blocked.length
         ? `\n\n⚠️ ${selection.blocked.length} locked or auction card(s) stayed in your collection.`

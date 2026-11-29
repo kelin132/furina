@@ -80,6 +80,8 @@ You can collect more daily reward here: https://aidoru.zone.id/daily`;
     const { leveled, newLevel } = checkLevelUp(user);
 
     await saveUser(sender, user);
+    const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+    await monitorAction({ kind: "reward", actorId: sender, amount: reward + streakBonus, asset: "daily-coins", eventKey: `daily:${user.lastDaily}` });
 
     const claimCaption =
 `🎉 You've claimed your daily reward of ${fmt(reward)} coins + ${streakBonus} streak bonus (streak: ${streak})! Your new balance is ${fmt(user.money)} coins.${leveled ? `\n\n⭐ *LEVEL UP!* You are now Level ${newLevel}!` : ""}

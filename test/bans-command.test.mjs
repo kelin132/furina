@@ -35,3 +35,14 @@ test("the owner sees recorded reasons in private without changing any bans", asy
     assert.match(result, /fixture-account/);
   } finally { delete globalThis.bansFixture; }
 });
+
+test("new review and suspension tools remain owner-only and private", async () => {
+  const sent = [];
+  const sock = { sendMessage: async (_jid, body) => sent.push(body.text) };
+  for (const action of ["flags", "show", "suspend", "restore", "dismiss", "active"]) {
+    await command.run({ sock, msg: { key: { remoteJid: "private" } }, args: [action, "fixture"], isActualOwner: false });
+    await command.run({ sock, msg: { key: { remoteJid: "group@g.us" } }, args: [action, "fixture"], isActualOwner: true });
+  }
+  assert.equal(sent.length, 12);
+  assert.ok(sent.every(text => /configured owner|private message/.test(text)));
+});

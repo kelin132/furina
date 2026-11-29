@@ -36,6 +36,7 @@ export default {
         findOrCreateUser(sender),
         findOrCreateUser(target),
       ]);
+      if (senderUser._id && targetUser._id && String(senderUser._id) === String(targetUser._id)) return reply("These are linked profiles of the same account, not two different players.");
 
       senderUser.cards = Array.isArray(senderUser.cards) ? senderUser.cards : [];
       targetUser.cards = Array.isArray(targetUser.cards) ? targetUser.cards : [];
@@ -54,6 +55,8 @@ export default {
       targetUser.totalCards = (targetUser.totalCards || 0) + 1;
 
       await Promise.all([senderUser.save(), targetUser.save()]);
+      const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+      await monitorAction({ kind: "transfer", actorId: sender, peerId: target, asset: `card:${card.cardId}`, eventKey: msg.key.id });
 
       return await sock.sendMessage(jid, {
         text:

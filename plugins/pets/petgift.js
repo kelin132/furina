@@ -65,6 +65,8 @@ export default {
     );
 
     const targetNum = target.split("@")[0].split(":")[0];
+    const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+    await monitorAction({ kind: "transfer", actorId: sender, peerId: target, asset: `pet:${pet.petId}`, eventKey: msg.key.id });
 
     return sock.sendMessage(jid, {
       text: [

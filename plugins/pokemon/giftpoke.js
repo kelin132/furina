@@ -119,6 +119,9 @@ Type *.party* to see your party slots.
       }, { quoted: msg });
     }
 
+    if (senderTrainer._id && recipientTrainer._id && String(senderTrainer._id) === String(recipientTrainer._id)) {
+      return sock.sendMessage(jid, { text: "These are linked profiles of the same trainer." }, { quoted: msg });
+    }
     // Move the Pokémon
     // 1. Remove from sender's party & PC lists
     await removeFromParty(sender, pokeId);
@@ -139,6 +142,8 @@ Type *.party* to see your party slots.
       await addToPC(targetJid, pokeId);
       await updatePokemon(pokemonToGift._id, { inParty: false });
     }
+    const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+    await monitorAction({ kind: "transfer", actorId: sender, peerId: targetJid, asset: `pokemon:${pokeId}`, eventKey: msg.key.id });
 
     // Do not leave the transferred Pokémon selected as the sender's lead.
     if (senderTrainer.leadPokemonId?.toString() === pokeId) {

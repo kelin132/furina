@@ -333,6 +333,9 @@ ${partyList}
   await addMoney(winner.jid, coins);
   await updateTrainer(winner.jid, { $inc: { wins: 1 } });
   await updateTrainer(loser.jid,  { $inc: { losses: 1 } });
+  const { monitorAction } = await import("../../lib/abuseMonitor.mjs");
+  await monitorAction({ kind: "battle", actorId: winner.jid, peerId: loser.jid,
+    asset: "pvp-result", eventKey: msg.key.id });
 
   endBattle(jid);
 
