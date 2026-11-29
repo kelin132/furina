@@ -9,7 +9,6 @@ export default {
   category: "owner",
   usage: ".bans [page|flags|show <account>|suspend <account> <reason>|restore <account>|dismiss <flag-id>]",
   isOwner: true,
-  strictOwner: true,
   hidden: true,
   async run({ sock, msg, args = [], sender, isActualOwner, discord }) {
     const jid = msg.key.remoteJid;
