@@ -1,4 +1,4 @@
-/** Private, configured-owner-only inspection of existing moderation records. */
+/** Private, owner-only inspection of existing moderation records. */
 import { getDb } from "../../lib/mongo.mjs";
 
 const clean = (value, max = 130) => String(value ?? "").replace(/[\r\n]+/g, " ").replace(/@/g, "＠").slice(0, max);
@@ -12,7 +12,7 @@ export default {
   hidden: true,
   async run({ sock, msg, args = [], sender, isActualOwner, discord }) {
     const jid = msg.key.remoteJid;
-    if (!isActualOwner) return sock.sendMessage(jid, { text: "❌ Only the configured owner can inspect bans." }, { quoted: msg });
+    if (!isActualOwner) return sock.sendMessage(jid, { text: "❌ Only the owner can inspect bans." }, { quoted: msg });
     if (jid.endsWith("@g.us") || msg.discordGuildId || discord?.message?.guildId) {
       return sock.sendMessage(jid, { text: "🔒 Use `.bans` in a private message to protect account details." }, { quoted: msg });
     }
