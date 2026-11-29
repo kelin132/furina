@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchById, fetchByName, fetchRandom, fetchApiResource, getImageMessage, normalizePokemon, spriteUrl } from "../lib/pokemon/api.mjs";
+import { fetchById, fetchByName, fetchRandom, fetchApiResource, getImageMessage, getOriginalImageMessage, normalizePokemon, spriteUrl } from "../lib/pokemon/api.mjs";
 import { fetchApiItem } from "../lib/pokemon/martItems.mjs";
 import dex from "../plugins/pokemon/pokedex.js";
 import search from "../plugins/pokemon/pokesearch.js";
@@ -120,17 +120,52 @@ test("commands consume Eula species, move and ability schemas", async () => {
   } finally { globalThis.fetch = original; }
 });
 
-test("errors do not fall back to old providers or cache failures", async () => {
+test("Amaura falls back to official PokéAPI when Eula is missing the record", async () => {
+  const original = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async url => {
+    requests.push(String(url));
+    if (String(url).includes("eulaorg")) return json({ error: "not found" }, 404);
+    return json({ id: 698, name: "amaura", height: 13, weight: 252,
+      types: [{ type: { name: "rock" } }, { type: { name: "ice" } }],
+      abilities: [{ ability: { name: "refrigerate" }, is_hidden: false }],
+      stats: [{ stat: { name: "hp" }, base_stat: 77 }],
+      sprites: { front_default: "https://example.invalid/front.png" } });
+  };
+  try {
+    const pokemon = await fetchById(698);
+    assert.equal(pokemon.name, "amaura");
+    assert.equal(pokemon.baseHp, 77);
+    assert.deepEqual(pokemon.types, ["rock", "ice"]);
+    assert.deepEqual(pokemon.abilities, ["refrigerate"]);
+    assert.equal(requests[1], "https://pokeapi.co/api/v2/pokemon/698/");
+  } finally { globalThis.fetch = original; }
+});
+
+test("wild encounter pictures prefer original artwork rather than sprites", async () => {
+  const original = globalThis.fetch;
+  let request;
+  globalThis.fetch = async url => {
+    request = String(url);
+    return new Response(Buffer.from([137, 80, 78, 71]), { headers: { "Content-Type": "image/png" } });
+  };
+  try {
+    assert.ok((await getOriginalImageMessage({ pokedexId: 698 })).image.length);
+    assert.match(request, /official-artwork\/698\.png$/);
+  } finally { globalThis.fetch = original; }
+});
+
+test("errors from both providers are not cached", async () => {
   const original = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async url => {
-    assert.ok(String(url).startsWith("https://pokeapi.eulaorg.app/"));
+    assert.ok(String(url).startsWith("https://pokeapi.eulaorg.app/") || String(url).startsWith("https://pokeapi.co/"));
     calls++;
     return json({ error: "unavailable" }, 503);
   };
   try {
     await assert.rejects(fetchApiResource("moves", "failure"), /503/);
     await assert.rejects(fetchApiResource("moves", "failure"), /503/);
-    assert.equal(calls, 2);
+    assert.equal(calls, 4);
   } finally { globalThis.fetch = original; }
 });

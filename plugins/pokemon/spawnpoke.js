@@ -3,7 +3,8 @@
 
 import {
   fetchRandom,
-  getImageMessage,
+  getOriginalImageMessage,
+  originalArtworkUrl,
 } from "../../lib/pokemon/api.mjs";
 
 import {
@@ -167,7 +168,7 @@ export default {
           5,
           Math.floor(baseSpeed * (1 + level * 0.05))
         ),
-        imageUrl: apiData.imageUrl || null,
+        imageUrl: apiData.officialArtworkUrl || originalArtworkUrl(apiData.pokedexId),
         shiny: Math.random() < 0.005,
         moves: getMovesForType(
           apiData.primaryType || types[0] || "normal",
@@ -221,7 +222,7 @@ Use \`.catch\` to battle this Pokémon!
 ⏰ It will flee in 30 minutes.`;
 
       try {
-        const imgMsg = await getImageMessage(apiData);
+        const imgMsg = await getOriginalImageMessage(apiData);
 
         if (imgMsg) {
           try {

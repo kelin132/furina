@@ -17,7 +17,7 @@ import {
 } from "../../lib/afkLookupCache.mjs";
 import { BASE_BANK_LIMIT, STARTING_MONEY } from "./currency.js";
 import { invalidateAccountIdentityCache } from "../../lib/accountIdentity.mjs";
-import { invalidatePermissionCache } from "../../lib/permissions.mjs";
+import { invalidatePermissionCache, removeModEntriesForIdentity } from "../../lib/permissions.mjs";
 
 export const DEFAULTS = {
   name:          "User",
@@ -1011,8 +1011,18 @@ export async function setStaffLevel(id, level) {
 
   const result = await users.updateOne(
     { _id: user._id, registered: true },
-    { $set: { staffLevel: level } },
+    { $set: { staffLevel: level, staffRoleRevokedAt: level === 0 ? new Date() : null,
+      ...(level === 0 ? { staffImmunity: false } : {}) } },
   );
+  if (result.matchedCount === 1) {
+    if (level === 0) removeModEntriesForIdentity(
+      id, user._id, user.jid, user.phoneNumber, user.whatsappNumber, user.whatsappId,
+      ...(Array.isArray(user.identityAliases) ? user.identityAliases : []),
+    );
+    invalidatePermissionCache(String(id));
+    invalidatePermissionCache(String(user._id));
+    invalidateAccountIdentityCache(db);
+  }
   return result.matchedCount === 1;
 }
 

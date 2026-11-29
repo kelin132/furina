@@ -3,6 +3,7 @@
  * Remove a user's staff/mod rank (set level back to 0).
  */
 import { getStaffMembers, removeStaffLevel } from "../economy/database.js";
+import { removeModEntriesForIdentity, invalidatePermissionCache } from "../../lib/permissions.mjs";
 import {
   bareNumber,
   resolveStaffNumberMap,
@@ -95,10 +96,13 @@ export default {
       }, { quoted: msg });
     }
 
-    const removed = await removeStaffLevel(targetJid);
+    const removed = await removeStaffLevel(target._id);
     if (!removed) {
       return sock.sendMessage(jid, { text: "❌ The staff rank could not be removed. Please retry." }, { quoted: msg });
     }
+    removeModEntriesForIdentity(target._id, target.jid, targetPhone);
+    invalidatePermissionCache(targetJid);
+    invalidatePermissionCache(targetPhone);
 
     const displayName = String(target.name || "").trim();
     const phoneName = bareNumber(displayName) === bareNumber(targetPhone);

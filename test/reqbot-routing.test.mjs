@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import {
   formatReqbotRequest,
   isBotAdminInGroup,
+  REQBOT_NOTIFY_INVITE_CODE,
 } from "../lib/reqbotRelay.mjs";
+
+test("website requests route into the newly configured request group", () => {
+  assert.equal(REQBOT_NOTIFY_INVITE_CODE, "IKmXYlquumT5kY23IhKuAq");
+});
 
 test("only identifies the connected bot as eligible when it is an admin", () => {
   const sock = { user: { id: "15551234567:3@s.whatsapp.net" } };

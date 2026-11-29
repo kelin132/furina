@@ -2,7 +2,7 @@
 // .mods  — list all guardians/mods with clean phone numbers
 // .removemod — remove a user from the mods list
 
-import { getModsData, getOwnerNumbers, saveModsData } from '../../lib/permissions.mjs';
+import { getModsData, getOwnerNumbers, saveModsData, invalidatePermissionCache } from '../../lib/permissions.mjs';
 import { getStaffMembers, removeStaffLevel } from '../economy/database.js';
 import {
   bareNumber,
@@ -13,6 +13,7 @@ import {
   storedRealNumber,
 } from '../../lib/staffNumbers.mjs';
 import { formatAidoruRoster } from '../../lib/rosterFormat.mjs';
+import { findUserByIdentity } from '../../lib/identity.mjs';
 
 function cleanName(name, number) {
   const value = String(name || "").trim();
@@ -119,7 +120,11 @@ async function buildRoster(sock, jid, data) {
     byPhone.set(phone, current);
   }
 
-  for (const entry of data) {
+  const roleStatus = await Promise.all(data.map((entry) =>
+    findUserByIdentity(`${entry.num}@s.whatsapp.net`, { projection: { staffRoleRevokedAt: 1 } }),
+  ));
+  for (const [index, entry] of data.entries()) {
+    if (roleStatus[index]?.staffRoleRevokedAt) continue;
     const source = bareNumber(entry.num);
     const phone = phoneFor(source);
     if (!phone || isBotIdentity(source, phone)) continue;
@@ -265,13 +270,24 @@ export default {
       }
 
       const target = matches[0];
-      if (target.user) await removeStaffLevel(target.user._id);
+      if (target.user) {
+        if (!await removeStaffLevel(target.user._id)) {
+          return sock.sendMessage(jid, { text: "❌ The moderator rank could not be removed. Please retry." }, { quoted: msg });
+        }
+        invalidatePermissionCache(String(target.user._id));
+        invalidatePermissionCache(target.phone);
+      }
       const entriesToRemove = new Set(target.modEntries);
       if (entriesToRemove.size) {
         for (let i = data.length - 1; i >= 0; i--) {
           if (entriesToRemove.has(data[i])) data.splice(i, 1);
         }
         saveModsData(data);
+      }
+      for (const source of [...target.sourceNumbers, target.phone]) {
+        invalidatePermissionCache(String(source));
+        invalidatePermissionCache(`${source}@s.whatsapp.net`);
+        invalidatePermissionCache(`${source}@lid`);
       }
       const name = cleanName(target.name, target.phone);
       const label = name ? `${name} (+${target.phone})` : `+${target.phone}`;
