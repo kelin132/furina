@@ -10,15 +10,15 @@ export default {
   usage: ".bans [page|flags|show <account>|suspend <account> <reason>|restore <account>|dismiss <flag-id>]",
   isOwner: true,
   hidden: true,
-  async run({ sock, msg, args = [], sender, isActualOwner, discord }) {
+  async run({ sock, msg, args = [], sender, isOwner, discord }) {
     const jid = msg.key.remoteJid;
-    if (!isActualOwner) return sock.sendMessage(jid, { text: "❌ Only the owner can inspect bans." }, { quoted: msg });
+    if (!isOwner) return sock.sendMessage(jid, { text: "❌ Only the owner can inspect bans." }, { quoted: msg });
     if (jid.endsWith("@g.us") || msg.discordGuildId || discord?.message?.guildId) {
       return sock.sendMessage(jid, { text: "🔒 Use `.bans` in a private message to protect account details." }, { quoted: msg });
     }
     if (["flags", "show", "suspend", "restore", "dismiss", "active"].includes(args[0])) {
       const { ownerAbuseCommand } = await import("../../lib/ownerAbuseCommand.mjs");
-      return ownerAbuseCommand({ sock, msg, args, sender, isActualOwner, discord });
+      return ownerAbuseCommand({ sock, msg, args, sender, isOwner, discord });
     }
     const page = Math.max(1, Math.min(10000, Number.parseInt(args[0], 10) || 1));
     const records = await getDb().collection("users").find(
