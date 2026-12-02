@@ -14,6 +14,10 @@ import { fetchPokemon } from "../../lib/pokemon/api.mjs";
 import { endBattle, getBattle } from "../../lib/pokemon/battleState.mjs";
 import { clearWild } from "../../lib/pokemon/wildState.mjs";
 import { setRepel } from "../../lib/pokemon/itemState.mjs";
+import { BATTLE_ITEM_EFFECTS } from "../../lib/pokemon/battleItems.mjs";
+import { prepareBattleItem } from "../../lib/pokemon/preparedItems.mjs";
+import { findActivePokemonBattle } from "../../lib/pokemon/activeBattle.mjs";
+import { findOwnedPokemon, updatePokemon } from "../../lib/pokemon/pokemonDb.mjs";
 
 const REPEL_ITEMS = {
   repel:     { label: "Repel",       durationMs: 100 * 60 * 1000 },
@@ -66,6 +70,29 @@ export default {
     }
 
     const itemKey = normalize(args[1]);
+    const healing = { potion: 20, superpotion: 50, hyperpotion: 120, fullrestore: "full", revive: "revive", maxrevive: "maxrevive" };
+    if (BATTLE_ITEM_EFFECTS[itemKey] || healing[itemKey]) {
+      if (await findActivePokemonBattle(sender)) return reply("⚔️ Finish your active battle first, or use *.battle item <boost>* on your turn.");
+      const query = args.slice(2).join(" ").trim() || String(trainer.leadPokemonId || trainer.party?.[0] || "");
+      const pokemon = await findOwnedPokemon(sender, query);
+      if (!pokemon) return reply("❌ Choose a Pokémon you own. Example: *.item use xattack lucario*");
+      const name = pokemon.nickname || pokemon.displayName || pokemon.name;
+      if (BATTLE_ITEM_EFFECTS[itemKey]) {
+        const ok = await prepareBattleItem(trainer, pokemon, itemKey);
+        return reply(ok
+          ? `🧰 *${BATTLE_ITEM_EFFECTS[itemKey].name} prepared for ${name}!*\nThe boost activates in its next battle on this bot. It lasts for that battle only; permanent stats are unchanged.`
+          : "❌ That boost is already prepared, or you don't have one in your bag.");
+      }
+      const current = Number(pokemon.hp || 0), max = Number(pokemon.maxHp || 0);
+      const revive = ["revive", "maxrevive"].includes(itemKey);
+      if ((revive && current > 0) || (!revive && current <= 0)) return reply(revive ? "❌ Revives are only for fainted Pokémon." : "❌ That Pokémon has fainted. Use a Revive.");
+      const hp = itemKey === "revive" ? Math.max(1, Math.floor(max / 2))
+        : ["fullrestore", "maxrevive"].includes(itemKey) ? max : Math.min(max, current + healing[itemKey]);
+      if (hp <= current) return reply("❤️ That Pokémon is already fully healed. No item was used.");
+      if (!await removeItem(sender, itemKey)) return reply("❌ You don't have that item in your bag.");
+      await updatePokemon(pokemon._id, { hp });
+      return reply(`💊 *${itemKey} used on ${name}!*\n❤️ HP: *${current} → ${hp}/${max}*`);
+    }
     if (!(await hasItem(sender, itemKey))) {
       return reply(`❌ You don't have a *${itemKey}* in your Pokémon bag.\nUse *.bag* to check your items.`);
     }

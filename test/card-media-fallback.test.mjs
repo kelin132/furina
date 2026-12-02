@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const originalFfmpegPath = process.env.FFMPEG_PATH;
 process.env.FFMPEG_PATH = "/missing/ffmpeg-for-card-media-test";
 const { sendCardMedia } = await import("../lib/cardApi.mjs?media-fallback-test");
+const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 if (originalFfmpegPath === undefined) delete process.env.FFMPEG_PATH;
 else process.env.FFMPEG_PATH = originalFfmpegPath;
 
@@ -13,9 +14,9 @@ test("falls back to a card thumbnail without adding converter text to the captio
   const delivered = [];
   globalThis.fetch = async (url) => {
     requestedUrls.push(String(url));
-    return new Response(Buffer.from("fake animation bytes"), {
+    return new Response(String(url).includes("thumbnail") ? png : Buffer.from("fake animation bytes"), {
       status: 200,
-      headers: { "Content-Type": "image/gif" },
+      headers: { "Content-Type": String(url).includes("thumbnail") ? "image/png" : "image/gif" },
     });
   };
   const sock = {
@@ -33,9 +34,9 @@ test("falls back to a card thumbnail without adding converter text to the captio
       tierNum: "UR",
     }, "Card caption");
 
-    assert.equal(requestedUrls.length, 3);
+    assert.equal(requestedUrls.length, 2, "a working thumbnail should not need FFmpeg or another URL-only attempt");
     assert.equal(delivered.length, 1);
-    assert.equal(delivered[0].payload.image.url, "https://cards.example/thumbnail.jpg");
+    assert.deepEqual(delivered[0].payload.image, png);
     assert.equal(delivered[0].payload.caption, "Card caption");
   } finally {
     globalThis.fetch = originalFetch;
@@ -50,9 +51,9 @@ test("tries alternate API images when a card's primary image is unavailable", as
     requestedUrls.push(String(url));
     return String(url).includes("primary")
       ? new Response("temporarily unavailable", { status: 502 })
-      : new Response(Buffer.from("fake image bytes"), {
+      : new Response(png, {
           status: 200,
-          headers: { "Content-Type": "image/jpeg" },
+          headers: { "Content-Type": "image/png" },
         });
   };
   const sock = {
@@ -75,7 +76,7 @@ test("tries alternate API images when a card's primary image is unavailable", as
       "https://cards.example/fallback?id=1",
     ]);
     assert.equal(delivered.length, 1);
-    assert.equal(delivered[0].payload.image.url, "https://cards.example/fallback?id=1");
+    assert.deepEqual(delivered[0].payload.image, png);
     assert.equal(delivered[0].payload.caption, "Card caption");
   } finally {
     globalThis.fetch = originalFetch;

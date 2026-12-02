@@ -1,4 +1,4 @@
-import { getUser, requireRegistration } from "./database.js";
+import { getWalletUser, requireRegistration } from "./database.js";
 import { bankLimitForUser, formatRyu } from "./currency.js";
 
 export default {
@@ -10,7 +10,7 @@ export default {
   cooldown: 6,
 
   async run({ sock, msg, sender }) {
-    const user = await getUser(sender);
+    const user = await getWalletUser(sender);
     if (!await requireRegistration(sock, msg, sender, user)) return;
 
     const jid  = msg.key.remoteJid;

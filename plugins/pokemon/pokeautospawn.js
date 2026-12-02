@@ -4,7 +4,7 @@
  * autospawn is enabled via .pokespawn on/off
  */
 
-import { fetchRandom, getImageMessage } from "../../lib/pokemon/api.mjs";
+import { fetchRandom, getOriginalImageMessage } from "../../lib/pokemon/api.mjs";
 import { setWild, clearWild, reserveWildSpawn, releaseWildSpawn } from "../../lib/pokemon/wildState.mjs";
 import { randomWildLevel, getMovesForType } from "../../lib/pokemon/gameLogic.mjs";
 import { getDb }                     from "../../lib/mongo.mjs";
@@ -79,7 +79,7 @@ Use *${getPrefix()}catch* to battle this Pokémon!
 ⏰ It will flee in 30 minutes.`;
 
       // Use the API image first, then text-only so a broken image never loses a spawn.
-      const imgMsg = await getImageMessage(apiData);
+    const imgMsg = await getOriginalImageMessage(apiData);
       let sent = false;
       if (imgMsg) {
         try {

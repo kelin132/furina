@@ -4,6 +4,8 @@
  */
 import { createHash, randomUUID } from "node:crypto";
 import { getDb } from "../../lib/mongo.mjs";
+import { rememberEconomySnapshot, economyFieldChanged } from "../../lib/economySnapshot.mjs";
+import { resolveAccountIdentity } from "../../lib/accountIdentity.mjs";
 import {
   normalizeJid,
   findUserByIdentity,
@@ -237,7 +239,7 @@ async function findIdentityUser(db, id) {
 async function storedUserId(db, id) {
   // Keep the account's immutable key and unique login fields in one document.
   // Copy-then-delete fails on users_websiteId_unique and invalidates sessions.
-  return (await findIdentityUser(db, id))?._id ?? normalizeJid(id);
+  return (await resolveAccountIdentity(db, normalizeJid(id), null, { includeAccount: false })).accountId;
 }
 
 async function ensurePhoneIdentityFields(db, user, id) {
@@ -283,7 +285,9 @@ export async function getUser(id) {
     workXp:   merged.workXp   ?? 0,
     completedShifts: merged.completedShifts ?? 0,
   };
-  return merged;
+  // Defaults are read-time values, not edits. Only inventory cleanup is an
+  // intentional migration; do not write stale default bans/roles over live ones.
+  return rememberEconomySnapshot(merged, { ...merged, inventory: user.inventory });
 }
 
 /**
@@ -369,6 +373,14 @@ export async function clearAfk(id) {
   };
 }
 
+/** Read-only, freshly queried wallet fields; never load history or inventory for .bal. */
+export async function getWalletUser(id) {
+  const fields = ["registered", "name", "money", "bank", "bankLimit", "bankUpgradeLevel", "membershipTier", "level", "genesisCrystals", "diamonds", "orbs"];
+  const user = await findUserByIdentity(id, { projection: Object.fromEntries(fields.map(field => [field, 1])) });
+  const wallet = Object.fromEntries(fields.filter(field => user && Object.hasOwn(user, field)).map(field => [field, user[field]]));
+  return { registered: false, name: "User", money: DEFAULTS.money, bank: 0, level: 1, ...wallet,
+    genesisCrystals: (Number(user?.genesisCrystals) || 0) + (Number(user?.diamonds) || 0) };
+}
 export const WALLET_CAP = 500_000_000_000; // 500 Billion max in wallet
 
 // Fields that must be updated atomically with $inc to prevent race conditions.
@@ -463,7 +475,7 @@ export async function saveUser(id, data) {
         // Stale saves from commands that loaded before a level-up can never
         // overwrite a higher level already written to the DB.
         maxOp[key] = value ?? 0;
-      } else {
+      } else if (economyFieldChanged(data, key, value)) {
         setOp[key] = value;
       }
     }
@@ -508,6 +520,7 @@ export async function saveUser(id, data) {
       { upsert: true }
     );
   }
+  rememberEconomySnapshot(data);
   if (Object.hasOwn(safeData, "afk")) invalidateAfkLookup(normalizedId);
 }
 
