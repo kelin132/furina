@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === "@whiskeysockets/baileys") {
+    if (specifier === "baileys") {
       return { url: "mock:baileys-forward", shortCircuit: true };
     }
     return nextResolve(specifier, context);
