@@ -4,6 +4,7 @@ import {
   markBotSessionDeleted,
 } from "../../lib/botRegistry.mjs";
 import { formatAidoruRoster } from "../../lib/rosterFormat.mjs";
+import { getWhatsAppMessageText } from "../../lib/whatsappMessage.mjs";
 
 export default {
   name: "bots",
@@ -16,10 +17,7 @@ export default {
   async run({ sock, msg, sender, isOwner }) {
     const jid = msg.key.remoteJid;
 
-    const raw   = (
-      msg.message?.conversation ||
-      msg.message?.extendedTextMessage?.text || ""
-    ).trim();
+    const raw = getWhatsAppMessageText(msg.message).trim();
     const parts = raw.split(/\s+/);
 
     // ── Owner sub-command: .bots delete <position-number> ────────────────────
