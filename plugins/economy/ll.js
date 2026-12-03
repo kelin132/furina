@@ -3,7 +3,7 @@
 // .ll draw     — owner-only: draw the three configured prizes
 
 import { getDb } from "../../lib/mongo.mjs";
-import { generateWAMessageFromContent, proto } from "@whiskeysockets/baileys";
+import { generateWAMessageFromContent, proto } from "baileys";
 import {
   formatLotteryResults,
   LOTTERY_MAX_ENTRIES,

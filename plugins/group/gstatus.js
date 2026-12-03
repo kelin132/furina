@@ -7,7 +7,7 @@ import {
   generateWAMessageContent,
   generateWAMessageFromContent,
   proto,
-} from "@whiskeysockets/baileys";
+} from "baileys";
 
 const COLORS = {
   green: 0xFF25D366,

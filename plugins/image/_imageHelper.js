@@ -1,4 +1,4 @@
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
+import { downloadContentFromMessage } from "baileys";
 
 /**
  * Image helper — downloads a quoted WhatsApp image and uploads it to

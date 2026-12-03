@@ -1,4 +1,4 @@
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
+import { downloadContentFromMessage } from "baileys";
 import { guildSystem } from "../../lib/guildSystem.js";
 import { requireRegistration } from "./database.js";
 import { generateGuildProfile, getProfilePic, getContactName } from "../../lib/guildGen.mjs";

@@ -33,7 +33,7 @@ export default {
 
     try {
       // Download the replied image
-      const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
+      const { downloadContentFromMessage } = await import("baileys");
       const stream  = await downloadContentFromMessage(image, "image");
       const chunks  = [];
       for await (const chunk of stream) chunks.push(chunk);

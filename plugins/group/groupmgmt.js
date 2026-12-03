@@ -44,7 +44,7 @@ export default {
       }
 
       try {
-        const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
+        const { downloadContentFromMessage } = await import("baileys");
         const stream = await downloadContentFromMessage(
           quoted?.imageMessage || msg.message.imageMessage,
           "image"

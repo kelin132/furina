@@ -2,7 +2,7 @@
  * Recover the content embedded in a quoted WhatsApp message.
  * Supports text, viewOnce media, and standard attachments using Baileys.
  */
-import { downloadMediaMessage, downloadContentFromMessage } from "@whiskeysockets/baileys";
+import { downloadMediaMessage, downloadContentFromMessage } from "baileys";
 
 export default {
   name: "quoted",

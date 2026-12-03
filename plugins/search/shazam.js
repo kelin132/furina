@@ -1,7 +1,7 @@
 // .shazam — Identify a song from a replied audio or video clip.
 // Uses ACRCloud REST API directly — no 'acrcloud' npm package required.
 
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
+import { downloadContentFromMessage } from "baileys";
 import { createHmac, randomBytes } from "crypto";
 import { execFile } from "child_process";
 import { promisify } from "util";

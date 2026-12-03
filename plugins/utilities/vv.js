@@ -9,7 +9,7 @@
 //   .vv          — plain reply to a view-once message
 //   .vv @user    — reply to a view-once message while mentioning someone
 
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
+import { downloadContentFromMessage } from "baileys";
 
 export default {
   name: "vv",
