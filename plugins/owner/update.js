@@ -18,7 +18,11 @@ export default {
     try {
       await send("🔄 Checking GitHub for updates…");
       const result = await updateBot();
-      if (result.sameRev) return await send("✅ Already up to date.");
+      if (result.sameRev) {
+        return await send(result.dependenciesInstalled
+          ? "✅ Dependencies repaired successfully. The bot code was already up to date."
+          : "✅ Already up to date.");
+      }
       const { totalPlugins, totalCommands } = await loadPlugins(prefix);
       await send(
         `✅ Updated to ${result.newRev.slice(0, 7)}.\n` +
