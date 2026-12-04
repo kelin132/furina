@@ -82,3 +82,42 @@ test("tries alternate API images when a card's primary image is unavailable", as
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("shows a compact still when an oversized GIF has no thumbnail", async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedUrls = [];
+  const delivered = [];
+  const gif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
+  const mediaUrl = `https://cards.example/large-secret.gif?cache-bust=${Date.now()}-${Math.random()}`;
+  globalThis.fetch = async (url) => {
+    requestedUrls.push(String(url));
+    return new Response(gif, {
+      status: 200,
+      headers: { "Content-Type": "image/gif", "Content-Length": "32001398" },
+    });
+  };
+  const sock = {
+    async sendMessage(chatId, payload) {
+      delivered.push({ chatId, payload });
+      return payload;
+    },
+  };
+
+  try {
+    await sendCardMedia(sock, "media-test@g.us", {
+      media: mediaUrl,
+      mediaType: "gif",
+      tierNum: "S",
+    }, "Large card caption");
+
+    assert.equal(requestedUrls.length, 3, "the large GIF should get a compact-image fallback after video conversion fails");
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].payload.mimetype, "image/jpeg");
+    assert.equal(delivered[0].payload.image[0], 0xff);
+    assert.equal(delivered[0].payload.image[1], 0xd8);
+    assert.equal(delivered[0].payload.caption, "Large card caption");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
