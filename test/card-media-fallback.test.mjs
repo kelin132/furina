@@ -73,6 +73,7 @@ test("tries alternate API images when a card's primary image is unavailable", as
 
     assert.deepEqual(requestedUrls, [
       "https://cards.example/primary?id=1",
+      "https://cards.example/primary?id=1",
       "https://cards.example/fallback?id=1",
     ]);
     assert.equal(delivered.length, 1);
@@ -117,6 +118,66 @@ test("shows a compact still when an oversized GIF has no thumbnail", async () =>
     assert.equal(delivered[0].payload.image[0], 0xff);
     assert.equal(delivered[0].payload.image[1], 0xd8);
     assert.equal(delivered[0].payload.caption, "Large card caption");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("retries through compact delivery when the media host rejects the direct fetch", async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedUrls = [];
+  const delivered = [];
+  const mediaUrl = "https://cards.example/static-card.png?cache-bust=" + Date.now() + "-" + Math.random();
+  globalThis.fetch = async (url, options = {}) => {
+    requestedUrls.push({ url: String(url), hasCustomAgent: Boolean(options.headers?.["User-Agent"]) });
+    return options.headers?.["User-Agent"]
+      ? new Response("blocked", { status: 403 })
+      : new Response(png, { status: 200, headers: { "Content-Type": "image/png" } });
+  };
+  const sock = {
+    async sendMessage(chatId, payload) {
+      delivered.push({ chatId, payload });
+      return payload;
+    },
+  };
+
+  try {
+    await sendCardMedia(sock, "media-test@g.us", { media: mediaUrl, mediaType: "image", tierNum: "2" }, "Static card caption");
+    assert.equal(requestedUrls.length, 2);
+    assert.equal(requestedUrls[0].hasCustomAgent, true);
+    assert.equal(requestedUrls[1].hasCustomAgent, false);
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].payload.mimetype, "image/jpeg");
+    assert.equal(delivered[0].payload.caption, "Static card caption");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("retries a compact JPEG when WhatsApp rejects the original image upload", async () => {
+  const originalFetch = globalThis.fetch;
+  const attempts = [];
+  const delivered = [];
+  const mediaUrl = "https://cards.example/static-upload.png?cache-bust=" + Date.now() + "-" + Math.random();
+  globalThis.fetch = async () => new Response(png, {
+    status: 200,
+    headers: { "Content-Type": "image/png" },
+  });
+  const sock = {
+    async sendMessage(chatId, payload) {
+      attempts.push(payload.mimetype);
+      if (payload.mimetype === "image/png") throw Object.assign(new Error("upload failed"), { code: "EPIPE" });
+      delivered.push({ chatId, payload });
+      return payload;
+    },
+  };
+
+  try {
+    await sendCardMedia(sock, "media-test@g.us", { media: mediaUrl, mediaType: "image", tierNum: "3" }, "Upload retry card");
+    assert.deepEqual(attempts, ["image/png", "image/jpeg"]);
+    assert.equal(delivered.length, 1);
+    assert.equal(delivered[0].payload.caption, "Upload retry card");
   } finally {
     globalThis.fetch = originalFetch;
   }
