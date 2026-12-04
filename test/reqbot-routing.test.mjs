@@ -62,19 +62,12 @@ test("formats website-originated requests with the AIDORU account name", () => {
 });
 
 
-test(".reqbot sends the current official request-group invite", async () => {
-  const messages = [];
-  const sock = {
-    async sendMessage(...args) {
-      messages.push(args);
-      return args;
-    },
-  };
+test(".reqbot keeps the website form as its destination", async () => {
+  const sent = [];
+  const sock = { async sendMessage(...args) { sent.push(args); return args; } };
   const msg = { key: { remoteJid: "test@s.whatsapp.net" } };
-
   await reqbot.run({ sock, msg });
-  const text = messages[0][1].text;
-  assert.ok(text.includes("https://chat.whatsapp.com/IKmXYlquumT5kY23IhKuAq?s=cl&p=a&iam=2"));
-  assert.equal(text.includes("https://aidoru.zone.id/reqbot"), false);
-  assert.match(text, /Share your group invite link in that group for review/);
+  const text = sent[0][1].text;
+  assert.ok(text.includes("https://aidoru.zone.id/reqbot"));
+  assert.equal(text.includes("https://chat.whatsapp.com/IKmXYlquumT5kY23IhKuAq?s=cl&p=a&iam=2"), false);
 });
