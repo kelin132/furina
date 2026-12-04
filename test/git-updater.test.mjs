@@ -39,11 +39,15 @@ test("archive installations bootstrap Git and keep complete runtime state across
     assert.equal(await fs.readFile(path.join(root, ".env"), "utf8"), "FIXTURE=true");
     assert.equal(await fs.readFile(path.join(root, "panel-config.json"), "utf8"), "preserve");
     assert.equal(await fs.readFile(path.join(root, "database", "users.json"), "utf8"), '{"fixtureBalance":1234}');
-    assert.equal((await updateCheckout({ root, remote })).sameRev, true);
+    const unchanged = await updateCheckout({ root, remote });
+    assert.equal(unchanged.sameRev, true);
+    assert.equal(unchanged.dependenciesInstalled, false);
     // A failed dependency install must be retried even if HEAD is now current.
     const marker = path.join(root, ".git", "kelin-dependencies-pending");
     await fs.writeFile(marker, first.newRev);
-    assert.equal((await updateCheckout({ root, remote })).sameRev, true);
+    const repaired = await updateCheckout({ root, remote });
+    assert.equal(repaired.sameRev, true);
+    assert.equal(repaired.dependenciesInstalled, true);
     await assert.rejects(fs.access(marker));
     // Repair a stale origin instead of fetching the wrong fork.
     execFileSync("git", ["-C", root, "remote", "set-url", "origin", path.join(temporary, "missing")]);
